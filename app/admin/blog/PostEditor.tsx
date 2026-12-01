@@ -111,11 +111,18 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
           <li><code>categoria</code> — <code>evento</code>, <code>noticia</code> ou <code>participacao</code></li>
           <li><code>destaque</code> — <code>true</code> para aparecer em destaque</li>
         </ul>
-        <p className={styles.infoTitle} style={{marginTop: '0.75rem'}}>Mídia (Google Drive)</p>
+        <p className={styles.infoTitle} style={{marginTop: '0.75rem'}}>Vídeo do YouTube</p>
         <ul className={styles.infoList}>
-          <li>Suba o arquivo no Drive → Compartilhar → "Qualquer pessoa com o link"</li>
-          <li>Copie o ID do arquivo da URL: <code>drive.google.com/file/d/<strong>ID</strong>/view</code></li>
-          <li>No post: <code>![descrição](https://drive.google.com/uc?id=ID)</code></li>
+          <li>Cole no post: <code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
+          <li>ID está na URL: <code>youtube.com/watch?v=<strong>ID_DO_VIDEO</strong></code></li>
+          <li>Com título opcional: <code>{`[youtube id="abc123" titulo="Recital 2025"]`}</code></li>
+        </ul>
+        <p className={styles.infoTitle} style={{marginTop: '0.75rem'}}>Áudio do Google Drive</p>
+        <ul className={styles.infoList}>
+          <li>Suba o <code>.mp3</code> no Drive → Compartilhar → "Qualquer pessoa com o link"</li>
+          <li>Copie o ID da URL: <code>drive.google.com/file/d/<strong>ID</strong>/view</code></li>
+          <li>Cole no post: <code>{`[audio drive="ID_DO_ARQUIVO"]`}</code></li>
+          <li>Com título: <code>{`[audio drive="ID" titulo="Ave Maria — Schubert"]`}</code></li>
         </ul>
       </div>
 
