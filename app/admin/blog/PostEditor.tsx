@@ -1,10 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft } from 'lucide-react';
+import { Save, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import styles from '../admin.module.css';
+
+// Editor carregado apenas no cliente (sem SSR)
+const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false });
 
 interface Props {
   initialSlug?: string;
@@ -21,7 +25,7 @@ categoria: "noticia"
 destaque: false
 ---
 
-Escreva o conteúdo do post aqui em Markdown.
+Escreva o conteúdo do post aqui.
 `;
 
 export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE, sha, isNew = false }: Props) {
@@ -29,7 +33,9 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
   const [slug, setSlug] = useState(initialSlug);
   const [content, setContent] = useState(initialContent);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function save() {
     if (!slug.trim()) { setMsg('Informe o slug (nome do arquivo sem .md)'); return; }
@@ -54,13 +60,28 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content, sha }),
       });
-      if (res.ok) {
-        setMsg('Salvo! Deploy em andamento…');
-      } else {
-        setMsg('Erro ao salvar.');
-      }
+      setMsg(res.ok ? 'Salvo! Deploy em andamento…' : 'Erro ao salvar.');
     }
     setSaving(false);
+  }
+
+  async function uploadImage(file: File) {
+    setUploading(true);
+    setMsg('');
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
+    if (res.ok) {
+      const { url } = await res.json();
+      const alt = file.name.replace(/\.[^.]+$/, '');
+      const mdImg = `\n![${alt}](${url})\n`;
+      setContent((prev) => prev + mdImg);
+      setMsg(`Imagem enviada: ${url}`);
+    } else {
+      const { error } = await res.json();
+      setMsg(`Erro no upload: ${error}`);
+    }
+    setUploading(false);
   }
 
   return (
@@ -69,16 +90,28 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         <Link href="/admin/blog" className={styles.backLink}>
           <ArrowLeft size={14} /> Blog
         </Link>
-        <button onClick={save} disabled={saving} className={styles.btnPrimary}>
-          <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className={styles.btnGhost}
+            title="Enviar imagem"
+          >
+            <ImageIcon size={14} /> {uploading ? 'Enviando…' : 'Upload imagem'}
+          </button>
+          <button onClick={save} disabled={saving} className={styles.btnPrimary}>
+            <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
       </div>
 
       <h1 className={styles.pageTitle}>{isNew ? 'Novo Post' : `Editando: ${slug}`}</h1>
 
       {isNew && (
         <div className={styles.fieldGroup}>
-          <label className={styles.label}>Slug <span className={styles.hint}>(nome do arquivo, sem .md, sem espaços)</span></label>
+          <label className={styles.label}>
+            Slug <span className={styles.hint}>(nome do arquivo, sem .md, sem espaços)</span>
+          </label>
           <input
             type="text"
             value={slug}
@@ -89,16 +122,23 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         </div>
       )}
 
-      <div className={styles.fieldGroup}>
-        <label className={styles.label}>
-          Conteúdo Markdown
-          <span className={styles.hint}> — frontmatter no topo, conteúdo abaixo</span>
-        </label>
-        <textarea
+      {/* Input de arquivo oculto */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        style={{ display: 'none' }}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.target.value = ''; }}
+      />
+
+      {/* Editor Markdown com preview */}
+      <div className={styles.fieldGroup} data-color-mode="dark">
+        <label className={styles.label}>Conteúdo</label>
+        <MDEditor
           value={content}
-          onChange={(e) => setContent(e.target.value)}
-          className={styles.textarea}
-          spellCheck={false}
+          onChange={(v) => setContent(v ?? '')}
+          height={560}
+          preview="live"
         />
       </div>
 
@@ -111,18 +151,13 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
           <li><code>categoria</code> — <code>evento</code>, <code>noticia</code> ou <code>participacao</code></li>
           <li><code>destaque</code> — <code>true</code> para aparecer em destaque</li>
         </ul>
-        <p className={styles.infoTitle} style={{marginTop: '0.75rem'}}>Vídeo do YouTube</p>
+        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Vídeo do YouTube</p>
         <ul className={styles.infoList}>
-          <li>Cole no post: <code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
-          <li>ID está na URL: <code>youtube.com/watch?v=<strong>ID_DO_VIDEO</strong></code></li>
-          <li>Com título opcional: <code>{`[youtube id="abc123" titulo="Recital 2025"]`}</code></li>
+          <li><code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
         </ul>
-        <p className={styles.infoTitle} style={{marginTop: '0.75rem'}}>Áudio do Google Drive</p>
+        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Áudio do Google Drive</p>
         <ul className={styles.infoList}>
-          <li>Suba o <code>.mp3</code> no Drive → Compartilhar → "Qualquer pessoa com o link"</li>
-          <li>Copie o ID da URL: <code>drive.google.com/file/d/<strong>ID</strong>/view</code></li>
-          <li>Cole no post: <code>{`[audio drive="ID_DO_ARQUIVO"]`}</code></li>
-          <li>Com título: <code>{`[audio drive="ID" titulo="Ave Maria — Schubert"]`}</code></li>
+          <li><code>{`[audio drive="ID_DO_ARQUIVO"]`}</code></li>
         </ul>
       </div>
 
