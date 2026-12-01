@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import "@/styles/globals.css";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import CookieBanner from "@/components/ui/CookieBanner";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -36,12 +33,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>
-        <Header />
-        <main>{children}</main>
-        <Footer />
-        <CookieBanner />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
