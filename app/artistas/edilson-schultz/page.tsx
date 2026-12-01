@@ -35,7 +35,7 @@ const recitais = [
   'Duo Piano EnCanto Convida — Stabat Mater, 1ª Edição (2024)',
 ];
 
-const especializacoes = ['Piano erudito', 'Música de câmara', 'Composição coral', 'Arranjo', 'Docência musical', 'Educação musical'];
+const especializacoes = ['Piano erudito', 'Camerata UNIR', 'Composição coral', 'Arranjo', 'Docência musical', 'Educação musical'];
 
 const contactHref = siteConfig.whatsapp
   ? `https://wa.me/${siteConfig.whatsapp.replace(/\D/g, '')}`
@@ -62,10 +62,11 @@ export default function EdilsonSchultzPage() {
             <p className={styles.bio}>
               Pianista, compositor e professor radicado em Porto Velho, Rondônia.
               Graduado pela EMES/FAMES e Mestre em Educação Musical pela UFBA,
-              atua como professor na Universidade Federal de Rondônia (UNIR) e
-              como compositor e arranjador do Coral Jovem da IASD Central de
-              Porto Velho. Integra o Duo PianoEncanto ao lado da soprano lírica
-              Lívia Lavorente.
+              atua como professor na Universidade Federal de Rondônia (UNIR),
+              onde fundou e dirige a Camerata UNIR — grupo de câmara formado por
+              alunos da universidade que se apresenta em concertos e festivais,
+              incluindo colaborações com o Duo PianoEncanto. É também compositor
+              e arranjador do Coral Jovem da IASD Central de Porto Velho.
             </p>
             <a href={contactHref} className={styles.heroCta} target="_blank" rel="noopener noreferrer">
               Solicitar Orçamento

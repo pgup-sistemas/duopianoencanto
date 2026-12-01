@@ -10,7 +10,7 @@ import styles from './Artistas.module.css';
 
 const tagsPorArtista: Record<string, string[]> = {
   'livia-lavorente': ['Soprano lírica', 'Belting', 'Regência', 'Docência'],
-  'edilson-schultz': ['Piano erudito', 'Música de câmara', 'Composição', 'Docência'],
+  'edilson-schultz': ['Piano erudito', 'Camerata UNIR', 'Composição', 'Docência'],
 };
 
 export default function Artistas() {
