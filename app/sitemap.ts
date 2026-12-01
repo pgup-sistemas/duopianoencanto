@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next';
 
-export const dynamic = 'force-static';
 import { siteConfig } from '@/data/site';
 import { artistas } from '@/data/artistas';
 

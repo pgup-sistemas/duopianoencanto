@@ -12,6 +12,7 @@ const navLinks = [
   { label: 'Serviços', href: '/#servicos' },
   { label: 'Galeria', href: '/#galeria' },
   { label: 'Participações', href: '/participacoes' },
+  { label: 'Blog', href: '/blog' },
 ];
 
 export default function Header() {
