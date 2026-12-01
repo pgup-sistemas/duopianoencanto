@@ -65,18 +65,21 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
 
   async function uploadFile(file: File) {
     setUploading(true);
-    setUploadStatus(`Enviando ${file.name} para o Drive…`);
-    const form = new FormData();
-    form.append('file', file);
-    form.append('postSlug', slug);
-    const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
-    if (res.ok) {
+    setUploadStatus(`Enviando ${file.name}…`);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('postSlug', slug || 'sem-slug');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
       const data = await res.json();
-      setContent((prev) => prev + `\n${data.markdown}\n`);
-      setUploadStatus(`✓ ${file.name} enviado para o Drive`);
-    } else {
-      const { error } = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
-      setUploadStatus(`Erro: ${error}`);
+      if (res.ok) {
+        setContent((prev) => prev + `\n${data.markdown}\n`);
+        setUploadStatus(`✓ ${file.name} enviado!`);
+      } else {
+        setUploadStatus(`Erro ${res.status}: ${data.error ?? 'falha no upload'}`);
+      }
+    } catch (e) {
+      setUploadStatus(`Erro de rede: ${e instanceof Error ? e.message : String(e)}`);
     }
     setUploading(false);
   }
@@ -154,7 +157,17 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
       </div>
 
       {uploadStatus && (
-        <p className={styles.saveMsg}>{uploadStatus}</p>
+        <div style={{
+          position: 'fixed', bottom: '1.5rem', right: '1.5rem',
+          background: uploadStatus.startsWith('Erro') ? '#3b1212' : '#0f2b1a',
+          border: `1px solid ${uploadStatus.startsWith('Erro') ? '#f87171' : '#86efac'}`,
+          color: uploadStatus.startsWith('Erro') ? '#f87171' : '#86efac',
+          padding: '0.75rem 1.25rem', borderRadius: '8px',
+          fontSize: '0.85rem', zIndex: 9999, maxWidth: '420px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+        }}>
+          {uploadStatus}
+        </div>
       )}
     </div>
   );
