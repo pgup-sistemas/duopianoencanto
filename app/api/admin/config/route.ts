@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isAuthenticated } from '@/lib/auth';
 import { getFile, putFile } from '@/lib/github';
 
-const CONFIG_PATH = 'app/content/site-config.json';
+const CONFIG_PATH = 'content/site-config.json';
 
 export async function GET() {
   if (!(await isAuthenticated())) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
