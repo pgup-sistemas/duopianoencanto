@@ -16,6 +16,7 @@ const footerLinks = [
   { label: 'Serviços', href: '/#servicos' },
   { label: 'Participações', href: '/participacoes' },
   { label: 'Contato', href: '/#contato' },
+  { label: 'Privacidade', href: '/privacidade' },
 ];
 
 export default function Footer() {
