@@ -5,14 +5,13 @@ import { motion } from 'framer-motion';
 import { siteConfig } from '@/data/site';
 import styles from './Hero.module.css';
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (delay = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1], delay },
-  }),
-};
+const ease = [0.22, 1, 0.36, 1] as const;
+
+const anim = (delay: number) => ({
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.8, ease, delay },
+});
 
 export default function Hero() {
   const contactHref = siteConfig.whatsapp
@@ -25,54 +24,24 @@ export default function Hero() {
       <div className={styles.decorLine} aria-hidden="true" />
 
       <div className={styles.content}>
-        <motion.span
-          className={styles.eyebrow}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.1}
-        >
+        <motion.span className={styles.eyebrow} {...anim(0.1)}>
           Porto Velho, Rondônia
         </motion.span>
 
-        <motion.h1
-          className={styles.title}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.25}
-        >
+        <motion.h1 className={styles.title} {...anim(0.25)}>
           Duo Piano<em>Encanto</em>
         </motion.h1>
 
-        <motion.p
-          className={styles.subtitle}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.4}
-        >
+        <motion.p className={styles.subtitle} {...anim(0.4)}>
           Soprano lírica e piano para momentos inesquecíveis
         </motion.p>
 
-        <motion.p
-          className={styles.description}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.55}
-        >
+        <motion.p className={styles.description} {...anim(0.55)}>
           Casamentos, cerimônias e eventos privados com a sofisticação
           da música clássica e a emoção da voz lírica ao vivo.
         </motion.p>
 
-        <motion.div
-          className={styles.actions}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.7}
-        >
+        <motion.div className={styles.actions} {...anim(0.7)}>
           <a
             href={contactHref}
             className={styles.btnPrimary}
@@ -86,13 +55,7 @@ export default function Hero() {
           </Link>
         </motion.div>
 
-        <motion.div
-          className={styles.artists}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          custom={0.85}
-        >
+        <motion.div className={styles.artists} {...anim(0.85)}>
           <div className={styles.artistInfo}>
             <p className={styles.artistName}>Lívia Lavorente</p>
             <p className={styles.artistRole}>Soprano Lírica</p>
