@@ -10,6 +10,13 @@ import styles from './Videos.module.css';
 
 const isPlaceholder = (id: string) => id.startsWith('placeholder');
 
+// Imagens de fundo para os placeholders (Unsplash — concertos/música)
+const placeholderBgs = [
+  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=75&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=800&q=75&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=800&q=75&auto=format&fit=crop',
+];
+
 export default function Videos() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
@@ -39,8 +46,14 @@ export default function Videos() {
               <div className={styles.thumbWrap}>
                 {isPlaceholder(video.youtubeId) ? (
                   <div className={styles.thumbPlaceholder} aria-label={`Vídeo: ${video.titulo}`}>
+                    <div
+                      className={styles.thumbBg}
+                      style={{ backgroundImage: `url(${placeholderBgs[i % placeholderBgs.length]})` }}
+                      aria-hidden="true"
+                    />
+                    <div className={styles.thumbBgOverlay} aria-hidden="true" />
                     <div className={styles.playCircle}>
-                      <Play size={20} fill="currentColor" aria-hidden="true" />
+                      <Play size={22} fill="currentColor" aria-hidden="true" />
                     </div>
                     <span className={styles.thumbLabel}>Em breve</span>
                   </div>
