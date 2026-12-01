@@ -40,7 +40,13 @@ export default function Artistas() {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: i * 0.15 }}
             >
               <div className={styles.photoPlaceholder} aria-label={`Foto de ${artista.nome}`}>
-                <User size={64} className={styles.photoIcon} aria-hidden="true" />
+                {/* Trocar src pela foto real quando o cliente fornecer */}
+                {artista.foto && !artista.foto.includes('placeholder') ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={artista.foto} alt={artista.nome} className={styles.photoImg} />
+                ) : (
+                  <User size={64} className={styles.photoIcon} aria-hidden="true" />
+                )}
               </div>
 
               <div className={styles.cardBody}>
