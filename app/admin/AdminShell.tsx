@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, FileText, Settings, LogOut, Music } from 'lucide-react';
+import { LayoutDashboard, FileText, Settings, LogOut, Music, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './admin.module.css';
 
 const nav = [
@@ -14,8 +15,8 @@ const nav = [
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [collapsed, setCollapsed] = useState(false);
 
-  // Login page has no shell
   if (pathname === '/admin/login') return <>{children}</>;
 
   async function logout() {
@@ -24,11 +25,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+    <div className={`${styles.shell} ${collapsed ? styles.shellCollapsed : ''}`}>
+      <aside className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.sidebarLogo}>
           <Music size={18} />
-          <span>PianoEncanto</span>
+          {!collapsed && <span>PianoEncanto</span>}
         </div>
         <nav className={styles.sidebarNav}>
           {nav.map(({ href, label, icon: Icon, exact }) => {
@@ -38,16 +39,20 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 key={href}
                 href={href}
                 className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                title={collapsed ? label : undefined}
               >
                 <Icon size={16} />
-                {label}
+                {!collapsed && label}
               </Link>
             );
           })}
         </nav>
-        <button onClick={logout} className={styles.logoutBtn}>
+        <button onClick={logout} className={styles.logoutBtn} title={collapsed ? 'Sair' : undefined}>
           <LogOut size={15} />
-          Sair
+          {!collapsed && 'Sair'}
+        </button>
+        <button onClick={() => setCollapsed(c => !c)} className={styles.collapseBtn} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
+          {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
         </button>
       </aside>
       <main className={styles.content}>{children}</main>
