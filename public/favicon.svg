@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Fundo escuro -->
+  <rect width="32" height="32" fill="#0D0D0D"/>
+
+  <!-- Piano de cauda (linha branca) -->
+  <!-- Tampa -->
+  <path d="M4 9 L16 5 L28 9" stroke="white" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- Corpo -->
+  <rect x="4" y="9" width="24" height="11" rx="0.5" stroke="white" stroke-width="1.1" fill="none"/>
+  <!-- Curva cauda direita -->
+  <path d="M28 9 Q31 9 31 14 Q31 20 28 20" stroke="white" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  <!-- Pernas -->
+  <line x1="7"  y1="20" x2="6.5" y2="27" stroke="white" stroke-width="1"   stroke-linecap="round"/>
+  <line x1="16" y1="20" x2="16"  y2="27" stroke="white" stroke-width="1"   stroke-linecap="round"/>
+  <line x1="25" y1="20" x2="25.5" y2="27" stroke="white" stroke-width="1"  stroke-linecap="round"/>
+  <!-- Teclas brancas (5) -->
+  <rect x="5"  y="12" width="3.5" height="6" rx="0.5" stroke="white" stroke-width="0.9" fill="none"/>
+  <rect x="9.5" y="12" width="3.5" height="6" rx="0.5" stroke="white" stroke-width="0.9" fill="none"/>
+  <rect x="14" y="12" width="3.5" height="6" rx="0.5" stroke="white" stroke-width="0.9" fill="none"/>
+  <rect x="18.5" y="12" width="3.5" height="6" rx="0.5" stroke="white" stroke-width="0.9" fill="none"/>
+  <rect x="23" y="12" width="3.5" height="6" rx="0.5" stroke="white" stroke-width="0.9" fill="none"/>
+  <!-- Teclas pretas (3) -->
+  <rect x="8"   y="12" width="2.5" height="3.8" rx="0.4" fill="white" opacity="0.85"/>
+  <rect x="12.5" y="12" width="2.5" height="3.8" rx="0.4" fill="white" opacity="0.85"/>
+  <rect x="21.5" y="12" width="2.5" height="3.8" rx="0.4" fill="white" opacity="0.85"/>
+</svg>
