@@ -37,6 +37,7 @@ export async function uploadToDrive(
       body: stream,
     },
     fields: 'id, name, webViewLink, webContentLink',
+    supportsAllDrives: true,
   });
 
   const id = res.data.id!;
@@ -45,6 +46,7 @@ export async function uploadToDrive(
   await drive.permissions.create({
     fileId: id,
     requestBody: { role: 'reader', type: 'anyone' },
+    supportsAllDrives: true,
   });
 
   return {
