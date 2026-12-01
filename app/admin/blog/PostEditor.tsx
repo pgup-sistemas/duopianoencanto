@@ -2,12 +2,11 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { Save, ArrowLeft, Upload } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import styles from '../admin.module.css';
 
-// Editor carregado apenas no cliente (sem SSR)
 const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false });
 
 interface Props {
@@ -34,14 +33,13 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
   const [content, setContent] = useState(initialContent);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [uploadStatus, setUploadStatus] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function save() {
-    if (!slug.trim()) { setMsg('Informe o slug (nome do arquivo sem .md)'); return; }
+    if (!slug.trim()) { setUploadStatus('Informe o slug'); return; }
     setSaving(true);
-    setMsg('');
-
+    setUploadStatus('');
     if (isNew) {
       const res = await fetch('/api/admin/posts', {
         method: 'POST',
@@ -49,10 +47,10 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         body: JSON.stringify({ slug, content }),
       });
       if (res.ok) {
-        setMsg('Post criado! Deploy em andamento…');
+        setUploadStatus('Post criado! Deploy em andamento…');
         setTimeout(() => router.push('/admin/blog'), 1500);
       } else {
-        setMsg('Erro ao criar post.');
+        setUploadStatus('Erro ao criar post.');
       }
     } else {
       const res = await fetch(`/api/admin/posts/${slug}`, {
@@ -60,26 +58,25 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content, sha }),
       });
-      setMsg(res.ok ? 'Salvo! Deploy em andamento…' : 'Erro ao salvar.');
+      setUploadStatus(res.ok ? 'Salvo! Deploy em andamento…' : 'Erro ao salvar.');
     }
     setSaving(false);
   }
 
-  async function uploadImage(file: File) {
+  async function uploadFile(file: File) {
     setUploading(true);
-    setMsg('');
+    setUploadStatus(`Enviando ${file.name} para o Drive…`);
     const form = new FormData();
     form.append('file', file);
+    form.append('postSlug', slug);
     const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
     if (res.ok) {
-      const { url } = await res.json();
-      const alt = file.name.replace(/\.[^.]+$/, '');
-      const mdImg = `\n![${alt}](${url})\n`;
-      setContent((prev) => prev + mdImg);
-      setMsg(`Imagem enviada: ${url}`);
+      const data = await res.json();
+      setContent((prev) => prev + `\n${data.markdown}\n`);
+      setUploadStatus(`✓ ${file.name} enviado para o Drive`);
     } else {
-      const { error } = await res.json();
-      setMsg(`Erro no upload: ${error}`);
+      const { error } = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
+      setUploadStatus(`Erro: ${error}`);
     }
     setUploading(false);
   }
@@ -90,14 +87,14 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         <Link href="/admin/blog" className={styles.backLink}>
           <ArrowLeft size={14} /> Blog
         </Link>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
             className={styles.btnGhost}
-            title="Enviar imagem"
           >
-            <ImageIcon size={14} /> {uploading ? 'Enviando…' : 'Upload imagem'}
+            <Upload size={14} />
+            {uploading ? 'Enviando…' : 'Mídia → Drive'}
           </button>
           <button onClick={save} disabled={saving} className={styles.btnPrimary}>
             <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
@@ -122,46 +119,43 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         </div>
       )}
 
-      {/* Input de arquivo oculto */}
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,audio/flac,video/mp4,video/webm"
         style={{ display: 'none' }}
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.target.value = ''; }}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFile(f); e.target.value = ''; }}
       />
 
-      {/* Editor Markdown com preview */}
       <div className={styles.fieldGroup} data-color-mode="dark">
         <label className={styles.label}>Conteúdo</label>
-        <MDEditor
-          value={content}
-          onChange={(v) => setContent(v ?? '')}
-          height={560}
-          preview="live"
-        />
+        <MDEditor value={content} onChange={(v) => setContent(v ?? '')} height={560} preview="live" />
       </div>
 
       <div className={styles.infoBox}>
-        <p className={styles.infoTitle}>Campos do frontmatter</p>
+        <p className={styles.infoTitle}>Upload de mídia → Google Drive</p>
         <ul className={styles.infoList}>
-          <li><code>titulo</code> — título do post</li>
-          <li><code>data</code> — formato YYYY-MM-DD</li>
-          <li><code>resumo</code> — resumo para listagem</li>
-          <li><code>categoria</code> — <code>evento</code>, <code>noticia</code> ou <code>participacao</code></li>
-          <li><code>destaque</code> — <code>true</code> para aparecer em destaque</li>
+          <li>Clique em <strong>Mídia → Drive</strong> e selecione imagem, áudio ou vídeo</li>
+          <li>O arquivo vai direto para a pasta do Drive e o código é inserido no post</li>
+          <li><strong>Imagem:</strong> aparece inline no post</li>
+          <li><strong>Áudio:</strong> vira um player inline <code>[audio drive="…"]</code></li>
+          <li><strong>Vídeo:</strong> vira um link para o Drive</li>
         </ul>
-        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Vídeo do YouTube</p>
+        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>YouTube</p>
         <ul className={styles.infoList}>
-          <li><code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
+          <li>Digite manualmente: <code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
         </ul>
-        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Áudio do Google Drive</p>
+        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Campos do frontmatter</p>
         <ul className={styles.infoList}>
-          <li><code>{`[audio drive="ID_DO_ARQUIVO"]`}</code></li>
+          <li><code>titulo</code>, <code>data</code> (YYYY-MM-DD), <code>resumo</code></li>
+          <li><code>categoria</code>: <code>evento</code> | <code>noticia</code> | <code>participacao</code></li>
+          <li><code>destaque</code>: <code>true</code> para aparecer em destaque</li>
         </ul>
       </div>
 
-      {msg && <p className={styles.saveMsg}>{msg}</p>}
+      {uploadStatus && (
+        <p className={styles.saveMsg}>{uploadStatus}</p>
+      )}
     </div>
   );
 }

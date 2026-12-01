@@ -1,9 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthenticated } from '@/lib/auth';
-import { putFile } from '@/lib/github';
+import { uploadToDrive } from '@/lib/gdrive';
 
-const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
-const MAX_MB = 5;
+const ALLOWED_IMAGE = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_AUDIO = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/flac'];
+const ALLOWED_VIDEO = ['video/mp4', 'video/webm', 'video/quicktime'];
+const MAX_MB_IMAGE = 5;
+const MAX_MB_MEDIA = 200;
+
+// IDs das pastas no Google Drive (configurar como env vars)
+// GDRIVE_FOLDER_IMAGES, GDRIVE_FOLDER_AUDIO, GDRIVE_FOLDER_VIDEO
+// Se não configurado, usa a pasta raiz da conta de serviço
+
+function getFolderId(mimeType: string): string {
+  if (ALLOWED_IMAGE.includes(mimeType)) {
+    return process.env.GDRIVE_FOLDER_IMAGES ?? process.env.GDRIVE_FOLDER_ROOT ?? 'root';
+  }
+  if (ALLOWED_AUDIO.includes(mimeType)) {
+    return process.env.GDRIVE_FOLDER_AUDIO ?? process.env.GDRIVE_FOLDER_ROOT ?? 'root';
+  }
+  return process.env.GDRIVE_FOLDER_VIDEO ?? process.env.GDRIVE_FOLDER_ROOT ?? 'root';
+}
 
 export async function POST(req: NextRequest) {
   if (!(await isAuthenticated())) {
@@ -12,49 +29,59 @@ export async function POST(req: NextRequest) {
 
   const form = await req.formData();
   const file = form.get('file') as File | null;
+  const postSlug = (form.get('postSlug') as string) ?? '';
 
   if (!file) return NextResponse.json({ error: 'Arquivo não enviado' }, { status: 400 });
-  if (!ALLOWED.includes(file.type)) return NextResponse.json({ error: 'Tipo não permitido' }, { status: 400 });
-  if (file.size > MAX_MB * 1024 * 1024) return NextResponse.json({ error: `Máximo ${MAX_MB}MB` }, { status: 400 });
 
-  const ext = file.name.split('.').pop() ?? 'jpg';
-  const safeName = file.name
-    .replace(/\.[^.]+$/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '-')
-    .slice(0, 40);
-  const filename = `${Date.now()}-${safeName}.${ext}`;
-  const path = `public/uploads/${filename}`;
+  const isImage = ALLOWED_IMAGE.includes(file.type);
+  const isAudio = ALLOWED_AUDIO.includes(file.type);
+  const isVideo = ALLOWED_VIDEO.includes(file.type);
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const content = buffer.toString('base64');
-
-  // Usa a GitHub API diretamente com base64
-  const TOKEN = process.env.GITHUB_TOKEN ?? '';
-  const REPO = process.env.GITHUB_REPO ?? 'pgup-sistemas/duopianoencanto';
-  const BRANCH = process.env.GITHUB_BRANCH ?? 'main';
-
-  const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: `upload: imagem ${filename}`,
-      content,
-      branch: BRANCH,
-    }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json();
-    return NextResponse.json({ error: err.message ?? 'Erro no upload' }, { status: 500 });
+  if (!isImage && !isAudio && !isVideo) {
+    return NextResponse.json({ error: 'Tipo não permitido' }, { status: 400 });
   }
 
-  // URL pública da imagem no site
-  const url = `/uploads/${filename}`;
-  return NextResponse.json({ url });
+  const maxMB = isImage ? MAX_MB_IMAGE : MAX_MB_MEDIA;
+  if (file.size > maxMB * 1024 * 1024) {
+    return NextResponse.json({ error: `Máximo ${maxMB}MB para este tipo` }, { status: 400 });
+  }
+
+  // Nome do arquivo: slug do post + timestamp + nome original
+  const safeName = file.name
+    .toLowerCase()
+    .replace(/[^a-z0-9.\-_]/g, '-')
+    .replace(/-+/g, '-');
+  const prefix = postSlug ? `${postSlug}-` : '';
+  const finalName = `${prefix}${Date.now()}-${safeName}`;
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const folderId = getFolderId(file.type);
+
+  try {
+    const result = await uploadToDrive(
+      { buffer, name: finalName, mimeType: file.type },
+      folderId
+    );
+
+    // Retorna dados para inserir no Markdown
+    let markdown = '';
+    if (isImage) {
+      markdown = `![${file.name}](${result.embedUrl})`;
+    } else if (isAudio) {
+      markdown = `[audio drive="${result.id}" titulo="${file.name.replace(/\.[^.]+$/, '')}"]`;
+    } else {
+      markdown = `[Link: ${file.name}](${result.driveUrl})`;
+    }
+
+    return NextResponse.json({
+      id: result.id,
+      name: result.name,
+      driveUrl: result.driveUrl,
+      embedUrl: result.embedUrl,
+      markdown,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro no upload';
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
 }
