@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { Suspense, useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import styles from '../admin.module.css';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [password, setPassword] = useState('');
@@ -30,6 +30,26 @@ export default function LoginPage() {
   }
 
   return (
+    <form onSubmit={submit} className={styles.loginForm}>
+      <input
+        type="password"
+        placeholder="Senha"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className={styles.loginInput}
+        autoFocus
+        required
+      />
+      {error && <p className={styles.loginError}>{error}</p>}
+      <button type="submit" disabled={loading} className={styles.loginBtn}>
+        {loading ? 'Entrando…' : 'Entrar'}
+      </button>
+    </form>
+  );
+}
+
+export default function LoginPage() {
+  return (
     <div className={styles.loginWrap}>
       <div className={styles.loginCard}>
         <div className={styles.loginIcon}>
@@ -37,21 +57,9 @@ export default function LoginPage() {
         </div>
         <h1 className={styles.loginTitle}>Painel Admin</h1>
         <p className={styles.loginSub}>Duo PianoEncanto</p>
-        <form onSubmit={submit} className={styles.loginForm}>
-          <input
-            type="password"
-            placeholder="Senha"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={styles.loginInput}
-            autoFocus
-            required
-          />
-          {error && <p className={styles.loginError}>{error}</p>}
-          <button type="submit" disabled={loading} className={styles.loginBtn}>
-            {loading ? 'Entrando…' : 'Entrar'}
-          </button>
-        </form>
+        <Suspense fallback={<div className={styles.muted}>Carregando…</div>}>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   );
