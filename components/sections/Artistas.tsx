@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { ArrowRight, User } from 'lucide-react';
 import { artistas } from '@/data/artistas';
 import styles from './Artistas.module.css';
@@ -16,6 +16,14 @@ const tagsPorArtista: Record<string, string[]> = {
 export default function Artistas() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch('/api/artistas-fotos')
+      .then(r => r.ok ? r.json() : {})
+      .then(data => setFotos(data))
+      .catch(() => {});
+  }, []);
 
   return (
     <section id="artistas" className={styles.section} ref={ref}>
@@ -40,10 +48,9 @@ export default function Artistas() {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: i * 0.15 }}
             >
               <div className={styles.photoPlaceholder} aria-label={`Foto de ${artista.nome}`}>
-                {/* Trocar src pela foto real quando o cliente fornecer */}
-                {artista.foto && !artista.foto.includes('placeholder') ? (
+                {(fotos[artista.slug] || artista.foto) && !(fotos[artista.slug] || artista.foto).includes('placeholder') ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={artista.foto} alt={artista.nome} className={styles.photoImg} />
+                  <img src={fotos[artista.slug] || artista.foto} alt={artista.nome} className={styles.photoImg} />
                 ) : (
                   <User size={64} className={styles.photoIcon} aria-hidden="true" />
                 )}

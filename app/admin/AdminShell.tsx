@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, FileText, Settings, LogOut, Music, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, FileText, Settings, LogOut, Music, ChevronLeft, ChevronRight, Users } from 'lucide-react';
 import styles from './admin.module.css';
 
 const nav = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/admin/blog', label: 'Blog', icon: FileText },
+  { href: '/admin/artistas', label: 'Artistas', icon: Users },
   { href: '/admin/config', label: 'Configurações', icon: Settings },
 ];
 
