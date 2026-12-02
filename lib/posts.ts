@@ -12,6 +12,7 @@ export interface PostMeta {
   categoria: string;
   capa?: string;
   destaque?: boolean;
+  publicado?: boolean;
 }
 
 export interface Post extends PostMeta {
@@ -33,7 +34,7 @@ export async function getAllPosts(): Promise<PostMeta[]> {
   );
 
   return posts
-    .filter((p): p is PostMeta => p !== null)
+    .filter((p): p is PostMeta => p !== null && p.publicado !== false)
     .sort((a, b) => (a.data < b.data ? 1 : -1));
 }
 

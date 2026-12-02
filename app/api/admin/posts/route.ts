@@ -1,16 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthenticated } from '@/lib/auth';
-import { listFiles, putFile } from '@/lib/github';
+import { listFiles, getFile, putFile } from '@/lib/github';
+import matter from 'gray-matter';
 
 export async function GET() {
   if (!(await isAuthenticated())) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
   const files = await listFiles('content/posts');
-  const posts = files
-    .filter((f) => f.name.endsWith('.md'))
-    .map((f) => ({ slug: f.name.replace(/\.md$/, ''), sha: f.sha }));
+  const mdFiles = files.filter((f) => f.name.endsWith('.md'));
 
-  return NextResponse.json(posts);
+  const posts = await Promise.all(mdFiles.map(async (f) => {
+    const slug = f.name.replace(/\.md$/, '');
+    const file = await getFile(`content/posts/${f.name}`);
+    if (!file) return { slug, sha: f.sha, publicado: false, titulo: slug };
+    const { data } = matter(file.content);
+    return {
+      slug,
+      sha: f.sha,
+      titulo: data.titulo || slug,
+      publicado: data.publicado === true,
+    };
+  }));
+
+  return NextResponse.json(posts.sort((a, b) => a.slug < b.slug ? 1 : -1));
 }
 
 export async function POST(req: NextRequest) {

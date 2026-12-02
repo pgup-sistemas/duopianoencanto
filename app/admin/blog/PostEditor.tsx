@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, Upload, Image as ImageIcon } from 'lucide-react';
+import { Save, ArrowLeft, Upload, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import styles from '../admin.module.css';
@@ -23,6 +23,7 @@ interface Frontmatter {
   categoria: string;
   capa: string;
   destaque: boolean;
+  publicado: boolean;
 }
 
 function parseFrontmatter(raw: string): { fm: Frontmatter; body: string } {
@@ -33,6 +34,7 @@ function parseFrontmatter(raw: string): { fm: Frontmatter; body: string } {
     categoria: 'noticia',
     capa: '',
     destaque: false,
+    publicado: false,
   };
 
   const match = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -53,6 +55,7 @@ function parseFrontmatter(raw: string): { fm: Frontmatter; body: string } {
     else if (key === 'categoria') fm.categoria = val;
     else if (key === 'capa') fm.capa = val;
     else if (key === 'destaque') fm.destaque = val === 'true';
+    else if (key === 'publicado') fm.publicado = val === 'true';
   }
 
   return { fm, body };
@@ -73,6 +76,7 @@ function buildContent(fm: Frontmatter, body: string): string {
   ];
   if (fm.capa) lines.push(`capa: ${yamlStr(fm.capa)}`);
   lines.push(`destaque: ${fm.destaque}`);
+  lines.push(`publicado: ${fm.publicado}`);
   lines.push('---', '', body.trim());
   return lines.join('\n');
 }
@@ -92,6 +96,7 @@ resumo: ""
 categoria: "noticia"
 capa: ""
 destaque: false
+publicado: false
 ---
 
 `);
@@ -111,11 +116,13 @@ destaque: false
     setFm(prev => ({ ...prev, [key]: value }));
   }
 
-  async function save() {
+  async function save(overridePublicado?: boolean) {
     if (!slug.trim()) { setStatus('Informe o slug'); return; }
     setSaving(true);
     setStatus('');
-    const content = buildContent(fm, bodyRef.current);
+    const fmToSave = overridePublicado !== undefined ? { ...fm, publicado: overridePublicado } : fm;
+    if (overridePublicado !== undefined) setFm(fmToSave);
+    const content = buildContent(fmToSave, bodyRef.current);
     if (isNew) {
       const res = await fetch('/api/admin/posts', {
         method: 'POST',
@@ -280,13 +287,34 @@ destaque: false
       {/* Editor de conteúdo */}
       <div className={styles.fieldGroup} data-color-mode="dark">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-          <label className={styles.label} style={{ margin: 0 }}>Conteúdo</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <label className={styles.label} style={{ margin: 0 }}>Conteúdo</label>
+            <span style={{
+              fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.05em',
+              padding: '2px 8px', borderRadius: 4,
+              background: fm.publicado ? 'rgba(134,239,172,0.12)' : 'rgba(251,191,36,0.12)',
+              color: fm.publicado ? '#86efac' : '#fbbf24',
+              border: `1px solid ${fm.publicado ? 'rgba(134,239,172,0.3)' : 'rgba(251,191,36,0.3)'}`,
+            }}>
+              {fm.publicado ? '● Publicado' : '○ Rascunho'}
+            </span>
+          </div>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className={styles.btnGhost}>
               <Upload size={14} /> {uploading ? 'Enviando…' : 'Mídia'}
             </button>
-            <button onClick={save} disabled={saving} className={styles.btnPrimary}>
-              <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
+            {fm.publicado ? (
+              <button onClick={() => save(false)} disabled={saving} className={styles.btnGhost}
+                style={{ color: '#fbbf24', borderColor: 'rgba(251,191,36,0.4)' }}>
+                <EyeOff size={14} /> {saving ? 'Salvando…' : 'Despublicar'}
+              </button>
+            ) : (
+              <button onClick={() => save(false)} disabled={saving} className={styles.btnGhost}>
+                <Save size={14} /> {saving ? 'Salvando…' : 'Salvar rascunho'}
+              </button>
+            )}
+            <button onClick={() => save(true)} disabled={saving} className={styles.btnPrimary}>
+              <Eye size={15} /> {saving ? 'Salvando…' : fm.publicado ? 'Atualizar' : 'Publicar'}
             </button>
           </div>
         </div>

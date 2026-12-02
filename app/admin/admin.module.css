@@ -190,8 +190,8 @@
 
 /* ── Table ── */
 .table { border: 1px solid rgba(198,161,91,0.1); border-radius: 8px; overflow: hidden; margin-bottom: 1.25rem; }
-.tableHead { display: flex; justify-content: space-between; padding: 0.6rem 1rem; background: #161616; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5a5450; }
-.tableRow { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 1rem; border-top: 1px solid rgba(198,161,91,0.06); }
+.tableHead { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: 0.6rem 1rem; background: #161616; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5a5450; }
+.tableRow { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: 0.7rem 1rem; border-top: 1px solid rgba(198,161,91,0.06); }
 .tableRow:hover { background: rgba(198,161,91,0.04); }
 .tableSlug { font-size: 0.85rem; color: #c8c0b4; font-family: monospace; }
 .tableActions { display: flex; gap: 0.4rem; }
