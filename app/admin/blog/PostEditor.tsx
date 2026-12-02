@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, Upload } from 'lucide-react';
+import { Save, ArrowLeft, Upload, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import styles from '../admin.module.css';
@@ -16,30 +16,98 @@ interface Props {
   isNew?: boolean;
 }
 
-const TEMPLATE = `---
+interface Frontmatter {
+  titulo: string;
+  data: string;
+  resumo: string;
+  categoria: string;
+  capa: string;
+  destaque: boolean;
+}
+
+function parseFrontmatter(raw: string): { fm: Frontmatter; body: string } {
+  const defaultFm: Frontmatter = {
+    titulo: '',
+    data: new Date().toISOString().slice(0, 10),
+    resumo: '',
+    categoria: 'noticia',
+    capa: '',
+    destaque: false,
+  };
+
+  const match = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  if (!match) return { fm: defaultFm, body: raw };
+
+  const yamlStr = match[1];
+  const body = match[2].trimStart();
+  const fm = { ...defaultFm };
+
+  for (const line of yamlStr.split('\n')) {
+    const colonIdx = line.indexOf(':');
+    if (colonIdx === -1) continue;
+    const key = line.slice(0, colonIdx).trim();
+    const val = line.slice(colonIdx + 1).trim().replace(/^"(.*)"$/, '$1');
+    if (key === 'titulo') fm.titulo = val;
+    else if (key === 'data') fm.data = val;
+    else if (key === 'resumo') fm.resumo = val;
+    else if (key === 'categoria') fm.categoria = val;
+    else if (key === 'capa') fm.capa = val;
+    else if (key === 'destaque') fm.destaque = val === 'true';
+  }
+
+  return { fm, body };
+}
+
+function buildContent(fm: Frontmatter, body: string): string {
+  return `---
+titulo: "${fm.titulo}"
+data: "${fm.data}"
+resumo: "${fm.resumo}"
+categoria: "${fm.categoria}"
+capa: "${fm.capa}"
+destaque: ${fm.destaque}
+---
+
+${body}`;
+}
+
+const CATEGORIAS = [
+  { value: 'noticia', label: 'Notícia' },
+  { value: 'evento', label: 'Evento' },
+  { value: 'participacao', label: 'Participação' },
+];
+
+export default function PostEditor({ initialSlug = '', initialContent = '', sha, isNew = false }: Props) {
+  const router = useRouter();
+  const { fm: initFm, body: initBody } = parseFrontmatter(initialContent || `---
 titulo: ""
 data: "${new Date().toISOString().slice(0, 10)}"
 resumo: ""
 categoria: "noticia"
+capa: ""
 destaque: false
 ---
 
-Escreva o conteúdo do post aqui.
-`;
+`);
 
-export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE, sha, isNew = false }: Props) {
-  const router = useRouter();
   const [slug, setSlug] = useState(initialSlug);
-  const [content, setContent] = useState(initialContent);
+  const [fm, setFm] = useState<Frontmatter>(initFm);
+  const [body, setBody] = useState(initBody);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState('');
+  const [status, setStatus] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const capaInputRef = useRef<HTMLInputElement>(null);
+
+  function updateFm(key: keyof Frontmatter, value: string | boolean) {
+    setFm(prev => ({ ...prev, [key]: value }));
+  }
 
   async function save() {
-    if (!slug.trim()) { setUploadStatus('Informe o slug'); return; }
+    if (!slug.trim()) { setStatus('Informe o slug'); return; }
     setSaving(true);
-    setUploadStatus('');
+    setStatus('');
+    const content = buildContent(fm, body);
     if (isNew) {
       const res = await fetch('/api/admin/posts', {
         method: 'POST',
@@ -47,39 +115,44 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
         body: JSON.stringify({ slug, content }),
       });
       if (res.ok) {
-        setUploadStatus('Post criado! Deploy em andamento…');
+        setStatus('Post criado!');
         setTimeout(() => router.push('/admin/blog'), 1500);
-      } else {
-        setUploadStatus('Erro ao criar post.');
-      }
+      } else setStatus('Erro ao criar post.');
     } else {
       const res = await fetch(`/api/admin/posts/${slug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content, sha }),
       });
-      setUploadStatus(res.ok ? 'Salvo! Deploy em andamento…' : 'Erro ao salvar.');
+      setStatus(res.ok ? 'Salvo!' : 'Erro ao salvar.');
     }
     setSaving(false);
   }
 
-  async function uploadFile(file: File) {
+  async function uploadFile(file: File, forCapa = false) {
     setUploading(true);
-    setUploadStatus(`Enviando ${file.name}…`);
+    setStatus(`Enviando ${file.name}…`);
     try {
       const form = new FormData();
       form.append('file', file);
-      form.append('postSlug', slug || 'sem-slug');
+      form.append('postSlug', slug || 'geral');
       const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
       const data = await res.json();
       if (res.ok) {
-        setContent((prev) => prev + `\n${data.markdown}\n`);
-        setUploadStatus(`✓ ${file.name} enviado!`);
+        if (forCapa) {
+          // Extrai URL da imagem do markdown retornado
+          const urlMatch = data.markdown.match(/\(([^)]+)\)/);
+          if (urlMatch) updateFm('capa', urlMatch[1]);
+          setStatus('✓ Capa definida!');
+        } else {
+          setBody(prev => prev + `\n${data.markdown}\n`);
+          setStatus(`✓ ${file.name} enviado!`);
+        }
       } else {
-        setUploadStatus(`Erro ${res.status}: ${data.error ?? 'falha no upload'}`);
+        setStatus(`Erro ${res.status}: ${data.error ?? 'falha'}`);
       }
     } catch (e) {
-      setUploadStatus(`Erro de rede: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Erro: ${e instanceof Error ? e.message : String(e)}`);
     }
     setUploading(false);
   }
@@ -91,13 +164,8 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
           <ArrowLeft size={14} /> Blog
         </Link>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className={styles.btnGhost}
-          >
-            <Upload size={14} />
-            {uploading ? 'Enviando…' : 'Mídia → Drive'}
+          <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className={styles.btnGhost}>
+            <Upload size={14} /> {uploading ? 'Enviando…' : 'Mídia'}
           </button>
           <button onClick={save} disabled={saving} className={styles.btnPrimary}>
             <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
@@ -107,66 +175,97 @@ export default function PostEditor({ initialSlug = '', initialContent = TEMPLATE
 
       <h1 className={styles.pageTitle}>{isNew ? 'Novo Post' : `Editando: ${slug}`}</h1>
 
+      {/* Slug (só novo) */}
       {isNew && (
         <div className={styles.fieldGroup}>
-          <label className={styles.label}>
-            Slug <span className={styles.hint}>(nome do arquivo, sem .md, sem espaços)</span>
-          </label>
+          <label className={styles.label}>Slug <span className={styles.hint}>(sem espaços, sem .md)</span></label>
           <input
             type="text"
             value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''))}
+            onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''))}
             placeholder="ex: recital-natal-2026"
             className={styles.input}
           />
         </div>
       )}
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,audio/flac,video/mp4,video/webm"
-        style={{ display: 'none' }}
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFile(f); e.target.value = ''; }}
-      />
+      {/* Título */}
+      <div className={styles.fieldGroup}>
+        <label className={styles.label}>Título</label>
+        <input type="text" value={fm.titulo} onChange={e => updateFm('titulo', e.target.value)}
+          placeholder="Título do post" className={styles.input} />
+      </div>
 
+      {/* Data + Categoria + Destaque */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '1rem', marginBottom: '1.25rem' }}>
+        <div>
+          <label className={styles.label}>Data</label>
+          <input type="date" value={fm.data} onChange={e => updateFm('data', e.target.value)} className={styles.input} />
+        </div>
+        <div>
+          <label className={styles.label}>Categoria</label>
+          <select value={fm.categoria} onChange={e => updateFm('categoria', e.target.value)}
+            className={styles.input} style={{ cursor: 'pointer' }}>
+            {CATEGORIAS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: '2px' }}>
+          <label className={styles.label}>Destaque</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', color: '#9e9589', fontSize: '0.85rem' }}>
+            <input type="checkbox" checked={fm.destaque} onChange={e => updateFm('destaque', e.target.checked)}
+              style={{ width: 16, height: 16, accentColor: '#C6A15B' }} />
+            Post em destaque
+          </label>
+        </div>
+      </div>
+
+      {/* Resumo */}
+      <div className={styles.fieldGroup}>
+        <label className={styles.label}>Resumo <span className={styles.hint}>(aparece no card do blog)</span></label>
+        <input type="text" value={fm.resumo} onChange={e => updateFm('resumo', e.target.value)}
+          placeholder="Breve descrição do post" className={styles.input} />
+      </div>
+
+      {/* Imagem de capa */}
+      <div className={styles.fieldGroup}>
+        <label className={styles.label}>Imagem de capa <span className={styles.hint}>(aparece no card)</span></label>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input type="text" value={fm.capa} onChange={e => updateFm('capa', e.target.value)}
+            placeholder="URL da imagem (ou use o botão para fazer upload)" className={styles.input} />
+          <button onClick={() => capaInputRef.current?.click()} disabled={uploading}
+            className={styles.btnGhost} style={{ whiteSpace: 'nowrap', marginTop: 0 }}>
+            <ImageIcon size={14} /> Upload
+          </button>
+        </div>
+        {fm.capa && (
+          <img src={fm.capa} alt="capa" style={{ marginTop: '0.5rem', maxHeight: 120, borderRadius: 6, border: '1px solid rgba(198,161,91,0.2)' }} />
+        )}
+      </div>
+
+      {/* Editor de conteúdo */}
       <div className={styles.fieldGroup} data-color-mode="dark">
         <label className={styles.label}>Conteúdo</label>
-        <MDEditor value={content} onChange={(v) => setContent(v ?? '')} height={560} preview="live" />
+        <MDEditor value={body} onChange={v => setBody(v ?? '')} height={480} preview="live" />
       </div>
 
-      <div className={styles.infoBox}>
-        <p className={styles.infoTitle}>Upload de mídia → Google Drive</p>
-        <ul className={styles.infoList}>
-          <li>Clique em <strong>Mídia → Drive</strong> e selecione imagem, áudio ou vídeo</li>
-          <li>O arquivo vai direto para a pasta do Drive e o código é inserido no post</li>
-          <li><strong>Imagem:</strong> aparece inline no post</li>
-          <li><strong>Áudio:</strong> vira um player inline <code>[audio drive="…"]</code></li>
-          <li><strong>Vídeo:</strong> vira um link para o Drive</li>
-        </ul>
-        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>YouTube</p>
-        <ul className={styles.infoList}>
-          <li>Digite manualmente: <code>{`[youtube id="ID_DO_VIDEO"]`}</code></li>
-        </ul>
-        <p className={styles.infoTitle} style={{ marginTop: '0.75rem' }}>Campos do frontmatter</p>
-        <ul className={styles.infoList}>
-          <li><code>titulo</code>, <code>data</code> (YYYY-MM-DD), <code>resumo</code></li>
-          <li><code>categoria</code>: <code>evento</code> | <code>noticia</code> | <code>participacao</code></li>
-          <li><code>destaque</code>: <code>true</code> para aparecer em destaque</li>
-        </ul>
-      </div>
+      {/* Inputs ocultos */}
+      <input ref={fileInputRef} type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,audio/flac,video/mp4,video/webm"
+        style={{ display: 'none' }}
+        onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f); e.target.value = ''; }} />
+      <input ref={capaInputRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f, true); e.target.value = ''; }} />
 
-      {uploadStatus && (
+      {status && (
         <div style={{
           position: 'fixed', bottom: '1.5rem', right: '1.5rem',
-          background: uploadStatus.startsWith('Erro') ? '#3b1212' : '#0f2b1a',
-          border: `1px solid ${uploadStatus.startsWith('Erro') ? '#f87171' : '#86efac'}`,
-          color: uploadStatus.startsWith('Erro') ? '#f87171' : '#86efac',
-          padding: '0.75rem 1.25rem', borderRadius: '8px',
-          fontSize: '0.85rem', zIndex: 9999, maxWidth: '420px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+          background: status.startsWith('Erro') ? '#3b1212' : '#0f2b1a',
+          border: `1px solid ${status.startsWith('Erro') ? '#f87171' : '#86efac'}`,
+          color: status.startsWith('Erro') ? '#f87171' : '#86efac',
+          padding: '0.75rem 1.25rem', borderRadius: '8px', fontSize: '0.85rem',
+          zIndex: 9999, maxWidth: '420px', boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
         }}>
-          {uploadStatus}
+          {status}
         </div>
       )}
     </div>
