@@ -18,7 +18,7 @@ export async function GET() {
       slug,
       sha: f.sha,
       titulo: data.titulo || slug,
-      publicado: data.publicado === true,
+      publicado: data.publicado !== false, // sem campo = backward compat = publicado
     };
   }));
 
