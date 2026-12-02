@@ -7,6 +7,10 @@ capa: "https://res.cloudinary.com/vkt3wamy/image/upload/v1796208661/duopianoenca
 destaque: false
 ---
 
-Escreva o conteúdo do post aqui.
+## Recital de Teste
 
-![redefox_favicon.png](https://res.cloudinary.com/vkt3wamy/image/upload/v1796184948/duopianoencanto/imagens/recital-test-1796184948567-redefox_favicon.png)
+Este é o **corpo do post** após a correção do bug. Se este texto aparecer na página pública, a correção funcionou!
+
+- Item 1
+- - Item 2
+- - Item 3
