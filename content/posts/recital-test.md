@@ -5,6 +5,7 @@ resumo: "teste de criação de post com upload"
 categoria: "evento"
 capa: "https://res.cloudinary.com/vkt3wamy/image/upload/v1796208661/duopianoencanto/imagens/recital-test-1796208661825-cio-da-terra-jpg.jpg"
 destaque: false
+publicado: true
 ---
 
 ## Recital de Teste
