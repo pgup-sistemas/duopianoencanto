@@ -17,6 +17,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const { slug } = await params;
   const { content, sha } = await req.json();
   const ok = await putFile(`content/posts/${slug}.md`, content, `admin: edita post "${slug}"`, sha);
+  if (!ok) return NextResponse.json({ error: 'Falha ao salvar no GitHub (SHA desatualizado?)' }, { status: 409 });
   return NextResponse.json({ ok });
 }
 
