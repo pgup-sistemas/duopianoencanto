@@ -58,17 +58,23 @@ function parseFrontmatter(raw: string): { fm: Frontmatter; body: string } {
   return { fm, body };
 }
 
-function buildContent(fm: Frontmatter, body: string): string {
-  return `---
-titulo: "${fm.titulo}"
-data: "${fm.data}"
-resumo: "${fm.resumo}"
-categoria: "${fm.categoria}"
-capa: "${fm.capa}"
-destaque: ${fm.destaque}
----
+function yamlStr(val: string): string {
+  // escape internal quotes and wrap safely
+  return `"${val.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
 
-${body}`;
+function buildContent(fm: Frontmatter, body: string): string {
+  const lines = [
+    '---',
+    `titulo: ${yamlStr(fm.titulo)}`,
+    `data: "${fm.data}"`,
+    `resumo: ${yamlStr(fm.resumo)}`,
+    `categoria: "${fm.categoria}"`,
+  ];
+  if (fm.capa) lines.push(`capa: ${yamlStr(fm.capa)}`);
+  lines.push(`destaque: ${fm.destaque}`);
+  lines.push('---', '', body.trim());
+  return lines.join('\n');
 }
 
 const CATEGORIAS = [

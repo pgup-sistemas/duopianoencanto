@@ -56,7 +56,7 @@ export default async function BlogPage() {
               <Link href={`/blog/${featured.slug}`} className={styles.cardFeatured}>
                 <div
                   className={styles.cardFeaturedBg}
-                  style={{ backgroundImage: `url(${categoriaImagem[featured.categoria] ?? fallbackImagem})` }}
+                  style={{ backgroundImage: `url(${featured.capa || categoriaImagem[featured.categoria] || fallbackImagem})` }}
                   aria-hidden="true"
                 />
                 <div className={styles.cardFeaturedOverlay} aria-hidden="true" />
@@ -88,7 +88,7 @@ export default async function BlogPage() {
                   <Link key={post.slug} href={`/blog/${post.slug}`} className={styles.card}>
                     <div
                       className={styles.cardImg}
-                      style={{ backgroundImage: `url(${categoriaImagem[post.categoria] ?? fallbackImagem})` }}
+                      style={{ backgroundImage: `url(${post.capa || categoriaImagem[post.categoria] || fallbackImagem})` }}
                       aria-hidden="true"
                     />
                     <div className={styles.cardImgOverlay} aria-hidden="true" />
