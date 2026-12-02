@@ -28,8 +28,10 @@ const categoriaImagem: Record<string, string> = {
 
 const fallbackImagem = 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=1200&q=80&auto=format&fit=crop';
 
-export default function BlogPage() {
-  const posts = getAllPosts();
+export const revalidate = 0;
+
+export default async function BlogPage() {
+  const posts = await getAllPosts();
   const [featured, ...rest] = posts;
 
   return (

@@ -5,8 +5,11 @@ import { getPost, getPostSlugs } from '@/lib/posts';
 import { siteConfig } from '@/data/site';
 import styles from './post.module.css';
 
+export const revalidate = 0;
+
 export async function generateStaticParams() {
-  return getPostSlugs().map((slug) => ({ slug }));
+  const slugs = await getPostSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
