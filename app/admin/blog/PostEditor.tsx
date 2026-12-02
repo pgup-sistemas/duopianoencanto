@@ -99,6 +99,7 @@ destaque: false
   const [slug, setSlug] = useState(initialSlug);
   const [fm, setFm] = useState<Frontmatter>(initFm);
   const [body, setBody] = useState(initBody);
+  const bodyRef = useRef(initBody); // garante valor atual no save
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState('');
@@ -113,7 +114,7 @@ destaque: false
     if (!slug.trim()) { setStatus('Informe o slug'); return; }
     setSaving(true);
     setStatus('');
-    const content = buildContent(fm, body);
+    const content = buildContent(fm, bodyRef.current);
     if (isNew) {
       const res = await fetch('/api/admin/posts', {
         method: 'POST',
@@ -151,7 +152,7 @@ destaque: false
           if (urlMatch) updateFm('capa', urlMatch[1]);
           setStatus('✓ Capa definida!');
         } else {
-          setBody(prev => prev + `\n${data.markdown}\n`);
+          setBody(prev => { const next = prev + `\n${data.markdown}\n`; bodyRef.current = next; return next; });
           setStatus(`✓ ${file.name} enviado!`);
         }
       } else {
@@ -251,7 +252,7 @@ destaque: false
       {/* Editor de conteúdo */}
       <div className={styles.fieldGroup} data-color-mode="dark">
         <label className={styles.label}>Conteúdo</label>
-        <MDEditor value={body} onChange={v => setBody(v ?? '')} height={480} preview="live" />
+        <MDEditor value={body} onChange={v => { const val = v ?? ''; setBody(val); bodyRef.current = val; }} height={480} preview="live" />
       </div>
 
       {/* Inputs ocultos */}

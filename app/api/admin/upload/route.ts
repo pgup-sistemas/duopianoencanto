@@ -55,7 +55,6 @@ export async function POST(req: NextRequest) {
     if (isImage) {
       markdown = `![${file.name}](${result.secureUrl})`;
     } else if (isAudio) {
-      // Cloudinary audio: embed via raw URL
       markdown = `[audio url="${result.secureUrl}" titulo="${file.name.replace(/\.[^.]+$/, '')}"]`;
     } else {
       markdown = `[Link: ${file.name}](${result.secureUrl})`;
@@ -67,7 +66,8 @@ export async function POST(req: NextRequest) {
       markdown,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Erro no upload';
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[upload] erro:', msg);
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
