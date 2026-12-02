@@ -206,14 +206,6 @@ destaque: false
         <Link href="/admin/blog" className={styles.backLink}>
           <ArrowLeft size={14} /> Blog
         </Link>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className={styles.btnGhost}>
-            <Upload size={14} /> {uploading ? 'Enviando…' : 'Mídia'}
-          </button>
-          <button onClick={save} disabled={saving} className={styles.btnPrimary}>
-            <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
-          </button>
-        </div>
       </div>
 
       <h1 className={styles.pageTitle}>{isNew ? 'Novo Post' : `Editando: ${slug}`}</h1>
@@ -287,7 +279,17 @@ destaque: false
 
       {/* Editor de conteúdo */}
       <div className={styles.fieldGroup} data-color-mode="dark">
-        <label className={styles.label}>Conteúdo</label>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+          <label className={styles.label} style={{ margin: 0 }}>Conteúdo</label>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className={styles.btnGhost}>
+              <Upload size={14} /> {uploading ? 'Enviando…' : 'Mídia'}
+            </button>
+            <button onClick={save} disabled={saving} className={styles.btnPrimary}>
+              <Save size={15} /> {saving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </div>
         <MDEditor value={body} onChange={v => { const val = v ?? ''; setBody(val); bodyRef.current = val; }} height={480} preview="live" />
       </div>
 
