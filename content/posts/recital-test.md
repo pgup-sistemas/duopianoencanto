@@ -7,10 +7,8 @@ capa: "https://res.cloudinary.com/vkt3wamy/image/upload/v1796208661/duopianoenca
 destaque: false
 ---
 
-## Recital de Teste
+Publicação de teste!
 
-Este é o **corpo do post** após a correção do bug. Se este texto aparecer na página pública, a correção funcionou!
+Este é um texto provisório usado para verificar a quebra de linha, a exibição de emojis e a aparência geral da legenda antes da publicação oficial. Confira se o link abaixo está clicável e se o espaçamento entre os parágrafos ficou agradável para leitura.
 
-- Item 1
-- - Item 2
-- - Item 3
+#teste #postteste #layout #redesociais
