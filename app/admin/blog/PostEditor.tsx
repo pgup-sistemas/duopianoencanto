@@ -99,7 +99,8 @@ destaque: false
   const [slug, setSlug] = useState(initialSlug);
   const [fm, setFm] = useState<Frontmatter>(initFm);
   const [body, setBody] = useState(initBody);
-  const bodyRef = useRef(initBody); // garante valor atual no save
+  const bodyRef = useRef(initBody);
+  const [currentSha, setCurrentSha] = useState(sha);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState('');
@@ -126,12 +127,47 @@ destaque: false
         setTimeout(() => router.push('/admin/blog'), 1500);
       } else setStatus('Erro ao criar post.');
     } else {
+      // busca SHA atual caso esteja desatualizado
+      let shaToUse = currentSha;
+      if (!shaToUse) {
+        const r = await fetch(`/api/admin/posts/${slug}`);
+        if (r.ok) { const d = await r.json(); shaToUse = d.sha; setCurrentSha(d.sha); }
+      }
       const res = await fetch(`/api/admin/posts/${slug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, sha }),
+        body: JSON.stringify({ content, sha: shaToUse }),
       });
-      setStatus(res.ok ? 'Salvo!' : 'Erro ao salvar.');
+      if (res.ok) {
+        // atualiza SHA para próximo save sem recarregar a página
+        const updated = await fetch(`/api/admin/posts/${slug}`);
+        if (updated.ok) { const d = await updated.json(); setCurrentSha(d.sha); }
+        setStatus('Salvo!');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 409) {
+          // SHA desatualizado — busca novo SHA e tenta novamente
+          const r2 = await fetch(`/api/admin/posts/${slug}`);
+          if (r2.ok) {
+            const d = await r2.json();
+            setCurrentSha(d.sha);
+            const retry = await fetch(`/api/admin/posts/${slug}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ content, sha: d.sha }),
+            });
+            if (retry.ok) {
+              const upd = await fetch(`/api/admin/posts/${slug}`);
+              if (upd.ok) { const d2 = await upd.json(); setCurrentSha(d2.sha); }
+              setStatus('Salvo!');
+            } else {
+              setStatus('Erro ao salvar (conflito).');
+            }
+          }
+        } else {
+          setStatus(`Erro: ${err.error ?? 'falha ao salvar'}`);
+        }
+      }
     }
     setSaving(false);
   }
