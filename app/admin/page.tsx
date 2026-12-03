@@ -1,6 +1,45 @@
 import Link from 'next/link';
-import { FileText, Settings, ExternalLink } from 'lucide-react';
+import { FileText, Settings, ExternalLink, Users, BookOpen, Image, Video } from 'lucide-react';
 import styles from './admin.module.css';
+
+const cards = [
+  {
+    href: '/admin/blog',
+    icon: FileText,
+    title: 'Blog',
+    desc: 'Criar, editar e publicar posts',
+  },
+  {
+    href: '/admin/artistas',
+    icon: Users,
+    title: 'Artistas',
+    desc: 'Fotos de Lívia e Edilson',
+  },
+  {
+    href: '/admin/obras',
+    icon: BookOpen,
+    title: 'Obras',
+    desc: 'Repertório de peças musicais',
+  },
+  {
+    href: '/admin/galeria',
+    icon: Image,
+    title: 'Galeria',
+    desc: 'Fotos de apresentações',
+  },
+  {
+    href: '/admin/videos',
+    icon: Video,
+    title: 'Vídeos',
+    desc: 'Links do YouTube',
+  },
+  {
+    href: '/admin/config',
+    icon: Settings,
+    title: 'Configurações',
+    desc: 'Contato, redes sociais, WhatsApp',
+  },
+];
 
 export default function AdminDashboard() {
   return (
@@ -9,21 +48,15 @@ export default function AdminDashboard() {
       <p className={styles.pageSubtitle}>Bem-vindo ao painel do Duo PianoEncanto.</p>
 
       <div className={styles.cardGrid}>
-        <Link href="/admin/blog" className={styles.dashCard}>
-          <FileText size={28} className={styles.dashCardIcon} />
-          <div>
-            <p className={styles.dashCardTitle}>Blog</p>
-            <p className={styles.dashCardDesc}>Criar, editar e remover posts</p>
-          </div>
-        </Link>
-
-        <Link href="/admin/config" className={styles.dashCard}>
-          <Settings size={28} className={styles.dashCardIcon} />
-          <div>
-            <p className={styles.dashCardTitle}>Configurações</p>
-            <p className={styles.dashCardDesc}>Contato, redes sociais, WhatsApp</p>
-          </div>
-        </Link>
+        {cards.map(({ href, icon: Icon, title, desc }) => (
+          <Link key={href} href={href} className={styles.dashCard}>
+            <Icon size={28} className={styles.dashCardIcon} />
+            <div>
+              <p className={styles.dashCardTitle}>{title}</p>
+              <p className={styles.dashCardDesc}>{desc}</p>
+            </div>
+          </Link>
+        ))}
 
         <a href="/" target="_blank" rel="noopener noreferrer" className={styles.dashCard}>
           <ExternalLink size={28} className={styles.dashCardIcon} />
@@ -37,9 +70,9 @@ export default function AdminDashboard() {
       <div className={styles.infoBox}>
         <p className={styles.infoTitle}>Como funciona</p>
         <ul className={styles.infoList}>
-          <li>Posts do blog são salvos diretamente no GitHub (pasta <code>content/posts/</code>).</li>
-          <li>Após salvar, a Vercel faz o deploy automático em ~1 min.</li>
-          <li>Mídias (vídeo/áudio): suba no Google Drive, compartilhe como público e cole o link no post.</li>
+          <li>Todas as alterações são salvas no GitHub e o deploy é automático pela Vercel em ~1 min.</li>
+          <li>Fotos e mídias vão para o Cloudinary (CDN); os dados ficam em <code>content/</code> no GitHub.</li>
+          <li>Blog: posts ficam em <code>content/posts/</code>. Rascunhos não aparecem no site público.</li>
         </ul>
       </div>
     </div>
