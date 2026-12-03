@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion';
 import { useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Play, ExternalLink } from 'lucide-react';
-import { videos } from '@/data/videos';
+import { videos as videosStatic } from '@/data/videos';
 import { siteConfig } from '@/data/site';
 import styles from './Videos.module.css';
 
@@ -20,6 +20,14 @@ const placeholderBgs = [
 export default function Videos() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
+  const [videos, setVideos] = useState(videosStatic);
+
+  useEffect(() => {
+    fetch('/api/conteudo/videos')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (Array.isArray(data) && data.length > 0) setVideos(data); })
+      .catch(() => {});
+  }, []);
 
   return (
     <section id="videos" className={styles.section} ref={ref}>

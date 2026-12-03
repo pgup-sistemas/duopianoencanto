@@ -5,13 +5,21 @@ import { motion } from 'framer-motion';
 import { useInView } from 'framer-motion';
 import { useRef } from 'react';
 import { ZoomIn, X, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
-import { galeria } from '@/data/galeria';
+import { galeria as galeriaStatic } from '@/data/galeria';
 import styles from './Galeria.module.css';
 
 export default function Galeria() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [galeria, setGaleria] = useState(galeriaStatic);
+
+  useEffect(() => {
+    fetch('/api/conteudo/galeria')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (Array.isArray(data) && data.length > 0) setGaleria(data); })
+      .catch(() => {});
+  }, []);
 
   const openLightbox = (i: number) => setLightboxIdx(i);
   const closeLightbox = () => setLightboxIdx(null);

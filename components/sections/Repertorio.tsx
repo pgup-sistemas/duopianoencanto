@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from 'framer-motion';
 import { Play, Pause, Music, ChevronDown } from 'lucide-react';
-import { repertorio, categoriasLabel, type CategoriaRepertorio } from '@/data/repertorio';
+import { repertorio as repertorioStatic, categoriasLabel, type CategoriaRepertorio } from '@/data/repertorio';
 import styles from './Repertorio.module.css';
 
 type Filtro = 'todos' | CategoriaRepertorio;
@@ -12,6 +12,14 @@ type Filtro = 'todos' | CategoriaRepertorio;
 export default function Repertorio() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
+  const [repertorio, setRepertorio] = useState(repertorioStatic);
+
+  useEffect(() => {
+    fetch('/api/conteudo/repertorio')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (Array.isArray(data) && data.length > 0) setRepertorio(data); })
+      .catch(() => {});
+  }, []);
 
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
