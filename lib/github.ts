@@ -5,12 +5,13 @@ const TOKEN = process.env.GITHUB_TOKEN ?? '';
 const BASE = 'https://api.github.com';
 
 function headers() {
-  return {
-    Authorization: `Bearer ${TOKEN}`,
+  const h: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'Content-Type': 'application/json',
   };
+  if (TOKEN) h.Authorization = `Bearer ${TOKEN}`;
+  return h;
 }
 
 export interface GithubFile {
